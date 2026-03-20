@@ -1,5 +1,8 @@
-streamlit==1.32.0       # Frontend UI and state management
-openai==1.14.0          # To call Azure OpenAI
-pyyaml==6.0.1           # To parse the company_policy.yaml
-python-dotenv==1.0.1    # To load your Azure keys safely
-asyncio                 # Built-in, but good to remember for parallel agents
+streamlit
+openai      
+pyyaml        
+python-dotenv   
+asyncio 
+azure-identity
+azure-keyvault-secrets
+GitPython
