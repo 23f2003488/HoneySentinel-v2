@@ -1,0 +1,14 @@
+version: "1.0"
+framework: "HoneySentinel Strict-Azure Baseline"
+
+rules:
+  authentication:
+    - "All database connections must use Azure Managed Identities or Azure Key Vault."
+    - "Hardcoded connection strings are strictly forbidden."
+  
+  data_sanitization:
+    - "All user inputs must be escaped before database execution."
+    - "Usage of eval() or exec() will trigger an immediate critical alert."
+
+  infrastructure:
+    - "Dockerfiles must not run as root."

@@ -1,0 +1,23 @@
+# Security (CRITICAL: Never upload your API keys)
+.env
+.streamlit/secrets.toml
+
+# Virtual Environments
+venv/
+env/
+.venv/
+
+# Python Cache & Compiled Files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
+
+# Logs & Temporary Work Files
+*.log
+tmp/
+temp_repo_clones/  # We will use this to temporarily store cloned GitHub repos
