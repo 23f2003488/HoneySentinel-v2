@@ -91,4 +91,3 @@ streamlit run app.py
 
 ---
 *HoneySentinel OS: Think like a Pen Tester. Execute like a Machine.*
-```
