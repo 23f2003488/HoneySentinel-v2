@@ -6,6 +6,14 @@ from core.memory import Memory
 from core.orchestrator import Orchestrator
 from utils.logger import Logger
 
+if "memory" not in st.session_state:
+    st.session_state.memory = Memory()
+
+if "logger" not in st.session_state:
+    st.session_state.logger = Logger()
+
+memory = st.session_state.memory
+logger = st.session_state.logger
 
 def render_tree(tree):
     for key, value in tree.items():
@@ -14,6 +22,54 @@ def render_tree(tree):
                 render_tree(value)
         else:
             st.markdown(f"📄 {key}")
+
+def render_logs(logs):
+    current_agent = None
+
+    for log in logs:
+
+        if isinstance(log, str):
+            st.markdown(f"🔹 {log}")
+            continue
+
+        agent = log.get("agent", "Unknown")
+        msg = log.get("message", "")
+        typ = log.get("type", "info")
+
+        # 🔥 Add agent section
+        if agent != current_agent:
+            st.markdown(f"\n### 🤖 {agent}")
+            current_agent = agent
+
+        if typ == "thinking":
+            st.markdown(f"🧠 {msg}")
+        elif typ == "action":
+            st.markdown(f"⚙️ {msg}")
+        elif typ == "result":
+            st.markdown(f"📊 {msg}")
+        elif typ == "done":
+            st.markdown(f"✅ {msg}")
+        else:
+            st.markdown(f"🔹 {msg}")
+
+
+def highlight_risky_files(tree, path=""):
+    risky_keywords = ["auth", "login", "password", "token", "api"]
+
+    for key, value in tree.items():
+        full_path = f"{path}/{key}"
+
+        is_risky = any(word in key.lower() for word in risky_keywords)
+
+        if isinstance(value, dict):
+            icon = "🚨" if is_risky else "📁"
+
+            with st.expander(f"{icon} {key}", expanded=False):
+                highlight_risky_files(value, full_path)
+        else:
+            icon = "🚨" if is_risky else "📄"
+            st.markdown(f"{icon} {key}")
+
 
 
 st.set_page_config(layout="wide")
@@ -81,25 +137,34 @@ run = st.button("🚀 Start Analysis", use_container_width=True, type="primary")
 with col2:
     st.markdown("### ⚙️ System Info")
 
+    agent_status = memory.get_agent_status()
+
+    status_lines = ""
+    for agent, status in agent_status.items():
+        icon = "🟢" if status == "done" else "🟡"
+        status_lines += f"- {icon} {agent}: {status}\n"
+
     st.info(f"""
     🧠 **Agents Active**
-    - Ingestion Agent
+    {status_lines if status_lines else "- No agents executed yet"}
 
     ⚡ **Status**
-    - {"Ready" if not run else "Running..."}
+    - {"Running..." if run else "Ready"}
 
     🔄 **Pipeline**
-    - Input → Structuring
+    - Input → Structuring → Analysis
 
     📊 **Confidence**
-    - {"0%" if not run else "Processing..."}
+    - {"Processing..." if run else "0%"}
     """)
 
 
 # ---------- EXECUTION ----------
 if run:
-    memory = Memory()
-    logger = Logger()
+    # reset for new run (important)
+    memory.store = {}
+    logger.logs = []
+
     orchestrator = Orchestrator(memory, logger)
 
     if input_type == "GitHub Repository":
@@ -122,7 +187,7 @@ if run:
     # ---------- RESULTS ----------
     st.success("✅ Analysis Step 1 Complete")
 
-    colA, colB = st.columns([1, 1])
+    colA, colB, colC = st.columns([1, 1, 1])
 
     with colA:
         st.subheader("📂 Repository Structure")
@@ -130,11 +195,24 @@ if run:
         file_tree = result.get("file_tree")
 
         if file_tree:
-            render_tree(file_tree)
+            highlight_risky_files(file_tree)
         else:
-            st.warning("⚠️ File tree not available")
+            st.warning("No structure found")
 
     with colB:
-        st.subheader("🧠 Agent Logs")
-        for log in result["logs"]:
-            st.text(log)
+        st.subheader("🧠 Agent Thinking")
+        render_logs(result["logs"])
+
+    with colC:
+        st.subheader("🚨 Vulnerabilities")
+
+        vulns = result.get("vulnerabilities", [])
+
+        if vulns:
+            for v in vulns:
+                with st.expander(f"🚨 {v['file']}"):
+                    st.markdown(f"**Issue:** {v['issue']}")
+                    st.markdown(f"**Risk:** {v['risk']}")
+                    st.markdown(f"**Fix:** {v['fix']}")
+        else:
+            st.success("No major vulnerabilities detected")

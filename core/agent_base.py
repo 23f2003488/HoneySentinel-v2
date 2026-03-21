@@ -5,21 +5,24 @@ class BaseAgent:
         self.logger = logger
 
     def run(self, input_data=None):
-        self.logger.log(self.name, "Starting agent loop")
+        self.memory.update_agent_status(self.name, "running")
+        self.logger.log(self.name, "Starting agent loop", "start")
 
         while not self.goal_reached():
             thought = self.think(input_data)
-            self.logger.log(self.name, f"Thinking: {thought}")
+            self.logger.log(self.name, thought, "thinking")
 
             action = self.decide(thought)
-            self.logger.log(self.name, f"Action: {action}")
+            self.logger.log(self.name, f"Action: {action}", "action")
 
             result = self.act(action, input_data)
-            self.logger.log(self.name, f"Result: {result}")
+            self.logger.log(self.name, "Action executed", "result")
 
             self.update_memory(result)
 
-        self.logger.log(self.name, "Goal reached")
+        self.memory.update_agent_status(self.name, "done")
+        self.logger.log(self.name, "Goal reached", "done")
+
         return self.memory.get(self.name)
 
     # To override
