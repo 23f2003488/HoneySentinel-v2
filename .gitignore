@@ -2,6 +2,7 @@
 .env
 .streamlit/secrets.toml
 
+data/
 # Virtual Environments
 venv/
 env/
