@@ -100,33 +100,15 @@ elif st.session_state.status == "paused":
 
 
 # --- STATE: COMPLETE (The Final Report) ---
-elif st.session_state.status == "complete":
-    st.success("🎯 Scan Complete! Final context successfully integrated.")
+# In app.py, under the 'complete' state:
+if st.session_state.status == "complete":
+    # Get the final report from the logs
+    final_reports = [log for log in st.session_state.audit_logs if "📝 [Architect]" in log]
+    report_content = final_reports[0] if final_reports else "Report pending..."
     
-    # Extract the actual AI findings from the audit logs
-    # We look for the specific tag we used in orchestrator.py
-    real_findings = [log for log in st.session_state.audit_logs if "✅ [Agent A Output]" in log]
+    st.markdown("### 📄 Final Security Intelligence Report")
+    st.info(report_content.replace("📝 [Architect] Final Report Generated: ", ""))
     
-    # If it found something, clean up the text. If not, show a default message.
-    if real_findings:
-        finding_text = real_findings[0].replace("✅ [Agent A Output] ", "")
-    else:
-        finding_text = "No critical vulnerabilities flagged by the AI agent during this pass."
-    
-    st.markdown("### 📄 Executive Remediation Report")
-    with st.expander("View Full Markdown Report", expanded=True):
-        st.markdown(f"""
-        **Target:** `{target_repo}`  
-        **Framework Applied:** `{compliance_framework}`  
-        
-        #### 🚨 Real-Time AI Security Finding
-        * **AI Analysis:** {finding_text}
-        * **Human Context Applied:** {st.session_state.human_context}
-        
-        ---
-        *(Note: In a full production environment, the Remediation Architect Agent would synthesize this into a multi-page PDF/Markdown document stored in Azure Blob Storage).*
-        """)
-        
     if st.button("🔄 Start New Scan"):
         st.session_state.status = "idle"
         st.session_state.audit_logs = []
